@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   AURELIA ATELIER — BESPOKE ARCHITECTURAL DESIGN SYSTEM TOKENS
+   Supports "Obsidian Vault" (Dark) and "Alabaster Gallery" (Light) Themes
+   ============================================================================ */
+
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #070709;
+  --bg-surface: #101014;
+  --bg-elevated: #18181f;
+  --bg-glass: rgba(16, 16, 20, 0.76);
+  --bg-glass-subtle: rgba(255, 255, 255, 0.03);
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a1aa;
+  --text-muted: #6e6e77;
+  --accent-gold: #c9a96e;
+  --accent-gold-hover: #dfc28d;
+  --accent-gold-glow: rgba(201, 169, 110, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(201, 169, 110, 0.38);
+  --shadow-luxury: 0 24px 64px -12px rgba(0, 0, 0, 0.75);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f2efe9;
+  --bg-glass: rgba(250, 249, 246, 0.84);
+  --bg-glass-subtle: rgba(17, 17, 20, 0.03);
+  --text-primary: #111114;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --accent-gold: #9a7b3e;
+  --accent-gold-hover: #7d622d;
+  --accent-gold-glow: rgba(154, 123, 62, 0.12);
+  --border-subtle: rgba(17, 17, 20, 0.09);
+  --border-strong: rgba(154, 123, 62, 0.42);
+  --shadow-luxury: 0 24px 60px -15px rgba(17, 17, 20, 0.09);
+  color-scheme: light;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--border-subtle);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+
+  h1, h2, .font-serif-editorial {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+
+  code, pre, .font-mono-tech {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Luxury surface & glass utilities */
+.luxury-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border-subtle);
+}
+
+.luxury-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-luxury);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.luxury-card:hover {
+  border-color: var(--border-strong);
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #f5f5f7 0%, #c9a96e 55%, #e6cfa0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+[data-theme="light"] .gold-gradient-text {
+  background: linear-gradient(135deg, #111114 0%, #9a7b3e 60%, #b5924c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Focus visibility for WCAG 2.2 AA */
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 3px;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(201, 169, 110, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 169, 110, 0.55);
+}
+
+/* Respect Reduced Motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

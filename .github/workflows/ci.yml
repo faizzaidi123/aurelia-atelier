@@ -1,0 +1,49 @@
+name: AURELIA ATELIER — Full-Stack CI & Security Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-verify:
+    name: Backend TypeScript Build & Vitest Integration Suite
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+      - name: Install Backend Dependencies
+        run: npm ci
+      - name: TypeScript Strict Build Check
+        run: npm run build
+      - name: Execute Automated API & Security Integration Tests
+        env:
+          USE_MEMORY_DB: 'true'
+          NODE_ENV: 'test'
+        run: npm test
+
+  frontend-verify:
+    name: Frontend TypeScript & Vite Production Bundle Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+      - name: Install Frontend Dependencies
+        run: npm ci
+      - name: Build Production Client Bundle
+        run: npm run build

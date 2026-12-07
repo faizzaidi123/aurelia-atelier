@@ -1,0 +1,70 @@
+version: '3.9'
+
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: aurelia-mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: aurelia-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis_data:/data
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: aurelia-server
+    restart: unless-stopped
+    ports:
+      - '5000:5000'
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/aurelia_atelier
+      USE_MEMORY_DB: 'false'
+      REDIS_URL: redis://redis:6379
+      CLIENT_URL: http://localhost:5173
+      SESSION_SECRET: ${SESSION_SECRET:-aurelia_production_session_secret_2026}
+      CSRF_SECRET: ${CSRF_SECRET:-aurelia_production_csrf_secret_2026}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-rzp_test_aurelia_atelier_2026}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-rzp_secret_aurelia_hmac_2026}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_aurelia_atelier_2026}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_aurelia_stripe_hmac_2026}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: aurelia-client
+    restart: unless-stopped
+    ports:
+      - '5173:80'
+    environment:
+      VITE_API_BASE_URL: http://localhost:5000/api/v1
+    depends_on:
+      - server
+
+volumes:
+  mongo_data:
+  redis_data:
