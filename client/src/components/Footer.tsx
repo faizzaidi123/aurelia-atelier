@@ -327,27 +327,37 @@ export const Footer: React.FC = () => {
         <div
           role="region"
           aria-label="Privacy & Data Protection Preferences"
-          className="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-md z-40 rounded-2xl luxury-glass p-5 shadow-2xl border border-[var(--border-strong)]"
+          className="fixed bottom-5 left-4 right-4 sm:left-auto sm:right-6 sm:w-[420px] z-50 rounded-2xl bg-[var(--bg-surface)] p-5 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)] border border-[var(--border-strong)]"
         >
-          <span className="text-[10px] font-mono-tech uppercase tracking-[0.2em] text-[var(--accent-gold)]">
-            PRIVACY BY ARCHITECTURE (DPDP & GDPR)
-          </span>
-          <h3 className="font-serif-editorial text-xl text-[var(--text-primary)] mt-0.5">
+          <div className="flex items-start justify-between gap-3">
+            <span className="text-[10px] font-mono-tech uppercase tracking-[0.2em] text-[var(--accent-gold)]">
+              PRIVACY BY ARCHITECTURE (DPDP &amp; GDPR)
+            </span>
+            <button
+              type="button"
+              onClick={dismissPrivacyBanner}
+              aria-label="Dismiss privacy banner"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <h3 className="font-serif-editorial text-xl text-[var(--text-primary)] mt-1">
             Zero Ad Trackers. Your Data, Your Vault.
           </h3>
           <p className="text-xs text-[var(--text-secondary)] mt-2 leading-relaxed">
             We never load third-party advertising pixels. Analytics is strictly opt-in and disabled by default.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => {
                 updatePrivacyConsents({ preferences: true, analytics: false });
                 dismissPrivacyBanner();
               }}
-              className="flex-1 py-2 px-3 rounded-full border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+              className="py-2.5 px-4 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-gold)] whitespace-nowrap transition-colors cursor-pointer"
             >
-              Essential Only (Default)
+              Essential Only
             </button>
             <button
               type="button"
@@ -358,9 +368,9 @@ export const Footer: React.FC = () => {
                 });
                 dismissPrivacyBanner();
               }}
-              className="flex-1 py-2 px-3 rounded-full bg-[var(--accent-gold)] text-black text-xs font-semibold cursor-pointer"
+              className="py-2.5 px-4 rounded-full bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-black text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
             >
-              Accept Personalized Vault
+              Accept Personalized
             </button>
           </div>
         </div>
