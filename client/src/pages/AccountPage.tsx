@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   User,
   Package,
@@ -20,6 +20,7 @@ import { useCommerceStore } from '../store/useCommerceStore';
 import type { Order } from '../types/commerce';
 
 export const AccountPage: React.FC = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = (searchParams.get('tab') || 'orders') as
     | 'orders'
@@ -49,14 +50,18 @@ export const AccountPage: React.FC = () => {
 
   useEffect(() => {
     document.title = 'Private Client Vault, Orders & DPDP Privacy Center | AURELIA ATELIER';
-    commerceApi.getOrders().then(setOrders);
-  }, []);
+    commerceApi.getOrders(Boolean(user)).then(setOrders);
+  }, [user]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const profile = await commerceApi.login(emailInput, passwordInput, mfaInput || undefined);
-    setUser(profile);
-    setAuthMessage(`Authenticated as ${profile.name} (${profile.role.toUpperCase()})`);
+    try {
+      const profile = await commerceApi.login(emailInput, passwordInput, mfaInput || undefined);
+      setUser(profile);
+      setAuthMessage(`Authenticated as ${profile.name} (${profile.role.toUpperCase()})`);
+    } catch (err) {
+      setAuthMessage(err instanceof Error ? err.message : 'Sign-in failed.');
+    }
   };
 
   const handleQuickDemoLogin = async (role: 'customer' | 'admin') => {
@@ -65,9 +70,13 @@ export const AccountPage: React.FC = () => {
     const pass = role === 'admin' ? 'AureliaAdmin!2026' : 'CustomerPass!2026';
     setEmailInput(email);
     setPasswordInput(pass);
-    const profile = await commerceApi.login(email, pass);
-    setUser(profile);
-    setAuthMessage(`Signed in to ${profile.name} (${profile.tier})`);
+    try {
+      const profile = await commerceApi.login(email, pass);
+      setUser(profile);
+      setAuthMessage(`Signed in to ${profile.name} (${profile.tier})`);
+    } catch (err) {
+      setAuthMessage(err instanceof Error ? err.message : 'Sign-in failed.');
+    }
   };
 
   const handleReturnRequest = async (orderNumber: string) => {
@@ -92,6 +101,7 @@ export const AccountPage: React.FC = () => {
     clearCart();
     localStorage.removeItem('aurelia_orders_v1');
     setAccountDeletedNotice(true);
+    navigate('/login', { replace: true });
   };
 
   const wishlistedProducts = FLAGSHIP_PRODUCTS.filter((p) =>
@@ -139,7 +149,7 @@ export const AccountPage: React.FC = () => {
               onClick={async () => {
                 await commerceApi.logout();
                 setUser(null);
-                setAuthMessage('Session revoked and HTTP-only cookies cleared.');
+                navigate('/login', { replace: true });
               }}
               className="px-4 py-3 rounded-full border border-[var(--border-subtle)] hover:border-red-400 text-xs flex items-center gap-1.5 cursor-pointer"
             >

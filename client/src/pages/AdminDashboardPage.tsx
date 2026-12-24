@@ -42,7 +42,7 @@ type AdminTab =
   | 'settings';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { currency } = useCommerceStore();
+  const { currency, user } = useCommerceStore();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
 
   const [stats, setStats] = useState<AdminOverviewStats | null>(null);
@@ -69,14 +69,17 @@ export const AdminDashboardPage: React.FC = () => {
   const [settingsSaved, setSettingsSaved] = useState(false);
 
   useEffect(() => {
+    if (!user || user.role !== 'admin') return;
     document.title = 'Executive Admin & Security Suite | AURELIA ATELIER';
     commerceApi.getAdminOverview().then((data) => {
       setStats(data.stats);
       setAuditLogs(data.auditLogs);
       if (data.coupons?.length) setCoupons(data.coupons);
     });
-    commerceApi.getOrders().then(setOrders);
-  }, []);
+    commerceApi.getOrders(true).then(setOrders);
+  }, [user]);
+
+  if (!user || user.role !== 'admin') return null;
 
   const handleAdjustStock = (productId: string, delta: number) => {
     setProducts((prev) =>

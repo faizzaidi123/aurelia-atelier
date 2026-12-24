@@ -117,6 +117,153 @@ function normalizeProduct(raw: Record<string, any>): Product {
   };
 }
 
+class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+    this.name = 'HttpError';
+  }
+}
+
+interface StoredAccount {
+  _id: string;
+  name: string;
+  email: string;
+  password: string;
+  role: 'customer' | 'manager' | 'admin';
+  phone?: string;
+  tier: 'Private Client' | 'Collector' | 'Founders Circle';
+  createdAt: string;
+}
+
+const ACCOUNTS_KEY = 'aurelia_accounts_v1';
+const memoryStorage = new Map<string, string>();
+
+function storageGet(key: string): string | null {
+  try {
+    if (typeof localStorage !== 'undefined') return localStorage.getItem(key);
+  } catch {}
+  return memoryStorage.get(key) ?? null;
+}
+
+function storageSet(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(key, value);
+      return;
+    }
+  } catch {}
+  memoryStorage.set(key, value);
+}
+
+const SEEDED_ACCOUNTS: StoredAccount[] = [
+  {
+    _id: 'usr-client-01',
+    name: 'Elena Vance',
+    email: 'elena.vance@aurelia.luxury',
+    password: 'CustomerPass!2026',
+    role: 'customer',
+    phone: '+91 98201 44910',
+    tier: 'Founders Circle',
+    createdAt: '2026-01-15T10:00:00Z',
+  },
+  {
+    _id: 'usr-admin-01',
+    name: 'Sovereign Curator (Admin)',
+    email: 'admin@aurelia.luxury',
+    password: 'AureliaAdmin!2026',
+    role: 'admin',
+    phone: '+91 98200 10001',
+    tier: 'Founders Circle',
+    createdAt: '2026-01-10T08:00:00Z',
+  },
+];
+
+function getLocalAccounts(): StoredAccount[] {
+  try {
+    const raw = storageGet(ACCOUNTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as StoredAccount[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // Ensure seeded demo accounts remain available
+        const byEmail = new Map(parsed.map((a) => [a.email.toLowerCase(), a]));
+        for (const seed of SEEDED_ACCOUNTS) {
+          if (!byEmail.has(seed.email.toLowerCase())) {
+            byEmail.set(seed.email.toLowerCase(), seed);
+          }
+        }
+        return Array.from(byEmail.values());
+      }
+    }
+  } catch {}
+  return [...SEEDED_ACCOUNTS];
+}
+
+function saveLocalAccounts(accounts: StoredAccount[]): void {
+  storageSet(ACCOUNTS_KEY, JSON.stringify(accounts));
+}
+
+function normalizeUserProfile(raw: Record<string, any>): UserProfile {
+  const defaultConsent: PrivacyConsents = {
+    essential: true,
+    preferences: true,
+    analytics: false,
+    conciergeUpdates: false,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const rawRole = String(raw.role || 'customer').toLowerCase();
+  const role: UserProfile['role'] =
+    rawRole === 'admin' ? 'admin' : rawRole === 'manager' ? 'manager' : 'customer';
+
+  const rawTier = String(raw.tier || 'Private Client');
+  const tier: UserProfile['tier'] =
+    rawTier === 'Founders Circle' || rawTier === 'Collector' ? rawTier : 'Private Client';
+
+  return {
+    _id: String(raw._id || raw.id || `usr-${Date.now()}`),
+    name: String(raw.name || 'Atelier Member'),
+    email: String(raw.email || '').toLowerCase(),
+    role,
+    phone: raw.phone ? String(raw.phone) : undefined,
+    mfaEnabled: Boolean(raw.mfaEnabled ?? false),
+    tier,
+    savedAddresses: Array.isArray(raw.savedAddresses)
+      ? raw.savedAddresses
+      : Array.isArray(raw.addresses)
+      ? raw.addresses
+      : [],
+    privacyConsents: raw.privacyConsents || raw.privacyConsent || defaultConsent,
+    createdAt: raw.createdAt ? String(raw.createdAt) : new Date().toISOString(),
+  };
+}
+
+function toUserProfile(account: StoredAccount): UserProfile {
+  return normalizeUserProfile({
+    _id: account._id,
+    name: account.name,
+    email: account.email,
+    role: account.role,
+    phone: account.phone,
+    mfaEnabled: account.role === 'admin',
+    tier: account.tier,
+    savedAddresses: [
+      {
+        fullName: account.name,
+        email: account.email,
+        phone: account.phone || '+91 98201 44910',
+        line1: 'Penthouse 42, The Imperial Residences, Worli Sea Face',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        postalCode: '400018',
+        country: 'India',
+      },
+    ],
+    createdAt: account.createdAt,
+  });
+}
+
 async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers || {});
@@ -135,7 +282,7 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
 
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}));
-    throw new Error(errBody.message || errBody.error || `HTTP ${res.status}`);
+    throw new HttpError(res.status, errBody.message || errBody.error || `HTTP ${res.status}`);
   }
 
   return res.json();
@@ -507,7 +654,8 @@ export const commerceApi = {
     return newOrder;
   },
 
-  async getOrders(): Promise<Order[]> {
+  async getOrders(authenticated = true): Promise<Order[]> {
+    if (!authenticated) return [];
     try {
       const data = await apiRequest<{ orders: Order[] }>('/orders');
       if (data?.orders?.length) return data.orders;
@@ -515,9 +663,7 @@ export const commerceApi = {
       // Fallback
     }
 
-    const stored = JSON.parse(
-      localStorage.getItem('aurelia_orders_v1') || '[]'
-    ) as Order[];
+    const stored = JSON.parse(storageGet('aurelia_orders_v1') || '[]') as Order[];
     if (stored.length > 0) return stored;
 
     // Seed sample order so order history & tracking work immediately
@@ -594,46 +740,86 @@ export const commerceApi = {
   },
 
   async login(email: string, password: string, mfaCode?: string): Promise<UserProfile> {
-    try {
-      const data = await apiRequest<{ user: UserProfile }>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password, mfaCode }),
-      });
-      if (data?.user) return data.user;
-    } catch {
-      // Fallback for instant demo credentials
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      throw new Error('Please enter both your email address and password.');
     }
 
-    const isAdmin = email.toLowerCase().includes('admin');
-    return {
-      _id: isAdmin ? 'usr-admin-01' : 'usr-client-01',
-      name: isAdmin ? 'Sovereign Curator (Admin)' : 'Aarav Singhania',
+    try {
+      const data = await apiRequest<{ user: Record<string, any> }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: normalizedEmail, password, mfaCode }),
+      });
+      if (data?.user) return normalizeUserProfile(data.user);
+    } catch (err) {
+      // Rethrow genuine server-side auth rejections (400/401/403/429) — never bypass!
+      if (err instanceof HttpError && [400, 401, 403, 429].includes(err.status)) {
+        throw err;
+      }
+      // Static preview fallback when backend API is unreachable (network error / 404 / 405)
+    }
+
+    const accounts = getLocalAccounts();
+    const matched = accounts.find((a) => a.email.toLowerCase() === normalizedEmail);
+    if (!matched || matched.password !== password) {
+      throw new Error('Invalid email or password. Please try again or create a new account.');
+    }
+
+    return toUserProfile(matched);
+  },
+
+  async register(params: {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+  }): Promise<UserProfile> {
+    const name = params.name.trim();
+    const email = params.email.trim().toLowerCase();
+    const password = params.password;
+    const phone = params.phone?.trim();
+
+    if (name.length < 2) {
+      throw new Error('Please enter your full name (at least 2 characters).');
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error('Please enter a valid email address.');
+    }
+    if (password.length < 6) {
+      throw new Error('Password must be at least 6 characters long.');
+    }
+
+    try {
+      const data = await apiRequest<{ user: Record<string, any> }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password, phone }),
+      });
+      if (data?.user) return normalizeUserProfile(data.user);
+    } catch (err) {
+      // Rethrow genuine server validation / duplicate email errors
+      if (err instanceof HttpError && [400, 403, 409, 422, 429].includes(err.status)) {
+        throw err;
+      }
+      // Static preview fallback when backend API is unreachable (network error / 404 / 405)
+    }
+
+    const accounts = getLocalAccounts();
+    if (accounts.some((a) => a.email.toLowerCase() === email)) {
+      throw new Error('An Atelier account with this email already exists. Please sign in.');
+    }
+
+    const created: StoredAccount = {
+      _id: `usr-${Date.now()}`,
+      name,
       email,
-      role: isAdmin ? 'admin' : 'customer',
-      phone: '+91 98201 44910',
-      mfaEnabled: true,
-      tier: 'Founders Circle',
-      savedAddresses: [
-        {
-          fullName: 'Aarav Singhania',
-          email,
-          phone: '+91 98201 44910',
-          line1: 'Penthouse 42, The Imperial Residences, Worli Sea Face',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          postalCode: '400018',
-          country: 'India',
-        },
-      ],
-      privacyConsents: {
-        essential: true,
-        preferences: true,
-        analytics: false,
-        conciergeUpdates: false,
-        updatedAt: new Date().toISOString(),
-      },
-      createdAt: '2026-01-15T10:00:00Z',
+      password,
+      role: 'customer',
+      phone: phone || undefined,
+      tier: 'Private Client',
+      createdAt: new Date().toISOString(),
     };
+    saveLocalAccounts([created, ...accounts]);
+    return toUserProfile(created);
   },
 
   async logout(): Promise<void> {

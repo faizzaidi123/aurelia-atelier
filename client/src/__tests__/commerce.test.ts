@@ -92,4 +92,38 @@ describe('AURELIA ATELIER — Frontend Commerce & Privacy Architecture Suite', (
       'aurelia-monolith-m1'
     );
   });
+
+  it('rejects invalid credentials on login', async () => {
+    await expect(
+      commerceApi.login('elena.vance@aurelia.luxury', 'WrongPassword123')
+    ).rejects.toThrow(/Invalid email or password/i);
+  });
+
+  it('authenticates demo client and demo admin with distinct roles', async () => {
+    const client = await commerceApi.login('elena.vance@aurelia.luxury', 'CustomerPass!2026');
+    expect(client.role).toBe('customer');
+
+    const admin = await commerceApi.login('admin@aurelia.luxury', 'AureliaAdmin!2026');
+    expect(admin.role).toBe('admin');
+  });
+
+  it('registers a new customer account and allows subsequent sign-in', async () => {
+    const uniqueEmail = `test.${Date.now()}@aurelia.luxury`;
+    const created = await commerceApi.register({
+      name: 'Zoya Khan',
+      email: uniqueEmail,
+      password: 'SecurePassword!2026',
+    });
+    expect(created.email).toBe(uniqueEmail);
+    expect(created.role).toBe('customer');
+
+    const signedIn = await commerceApi.login(uniqueEmail, 'SecurePassword!2026');
+    expect(signedIn.email).toBe(uniqueEmail);
+    expect(signedIn.name).toBe('Zoya Khan');
+  });
+
+  it('returns no orders when unauthenticated', async () => {
+    const orders = await commerceApi.getOrders(false);
+    expect(orders).toEqual([]);
+  });
 });

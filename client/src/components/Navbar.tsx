@@ -17,9 +17,11 @@ import {
   Check,
   ChevronDown,
   Lock,
+  LogOut,
   Sparkles,
 } from 'lucide-react';
 import { useCommerceStore } from '../store/useCommerceStore';
+import { commerceApi } from '../lib/api';
 import {
   FLAGSHIP_CATEGORIES,
   FLAGSHIP_PRODUCTS,
@@ -54,7 +56,17 @@ export const Navbar: React.FC = () => {
     updateCartQuantity,
     removeFromCart,
     user,
+    setUser,
   } = useCommerceStore();
+
+  const handleSignOut = async () => {
+    await commerceApi.logout();
+    setUser(null);
+    setBagOpen(false);
+    setSearchOpen(false);
+    setMobileMenuOpen(false);
+    navigate('/login', { replace: true });
+  };
 
   const [showRegionBar, setShowRegionBar] = useState(true);
   const [selectedRegion, setSelectedRegion] = useState('IN');
@@ -241,13 +253,15 @@ export const Navbar: React.FC = () => {
             >
               Support & Vault
             </Link>
-            <Link
-              to="/admin"
-              className="text-[var(--accent-gold)] hover:text-white transition-colors flex items-center gap-1"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin</span>
-            </Link>
+            {user?.role === 'admin' && (
+              <Link
+                to="/admin"
+                className="text-[var(--accent-gold)] hover:text-white transition-colors flex items-center gap-1"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Admin</span>
+              </Link>
+            )}
           </div>
 
           {/* Right Utility Icons */}
@@ -304,6 +318,18 @@ export const Navbar: React.FC = () => {
                 </span>
               )}
             </button>
+
+            {user && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Sign Out"
+                title="Sign Out"
+                className="hidden sm:inline-flex items-center gap-1 text-[11px] text-[#d2d2d7] hover:text-red-400 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
 
             <button
               type="button"
@@ -385,11 +411,13 @@ export const Navbar: React.FC = () => {
                       DPDP & GDPR Privacy Vault
                     </Link>
                   </li>
-                  <li>
-                    <Link to="/admin" className="text-[var(--accent-gold)] hover:underline">
-                      Executive Admin Suite
-                    </Link>
-                  </li>
+                  {user?.role === 'admin' && (
+                    <li>
+                      <Link to="/admin" className="text-[var(--accent-gold)] hover:underline">
+                        Executive Admin Suite
+                      </Link>
+                    </li>
+                  )}
                 </ul>
               </div>
             </div>
@@ -405,7 +433,19 @@ export const Navbar: React.FC = () => {
             <Link to="/product/chronos-atelier-s1" className="block py-1.5">Watch</Link>
             <Link to="/product/aether-one-acoustic" className="block py-1.5">AetherPods</Link>
             <Link to="/account" className="block py-1.5">Support & Client Vault</Link>
-            <Link to="/admin" className="block py-1.5 text-[var(--accent-gold)]">Executive Admin Suite</Link>
+            {user?.role === 'admin' && (
+              <Link to="/admin" className="block py-1.5 text-[var(--accent-gold)]">Executive Admin Suite</Link>
+            )}
+            {user && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full text-left py-2 pt-3 border-t border-white/10 text-red-400 flex items-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign Out ({user.name})</span>
+              </button>
+            )}
           </div>
         )}
       </header>
