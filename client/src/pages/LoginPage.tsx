@@ -49,10 +49,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
   const redirectTarget =
     (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/';
 
-  const finishAuth = (targetPath?: string) => {
-    const dest = targetPath && targetPath !== '/login' && targetPath !== '/register'
-      ? targetPath
-      : '/';
+  const finishAuth = (role: string, targetPath?: string) => {
+    const blockedForRole = role !== 'admin' && targetPath === '/admin';
+    const dest =
+      targetPath && targetPath !== '/login' && targetPath !== '/register' && !blockedForRole
+        ? targetPath
+        : '/';
     navigate(dest, { replace: true });
   };
 
@@ -66,7 +68,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
           ? await commerceApi.register({ name, email, password, phone })
           : await commerceApi.login(email, password, mfaCode || undefined);
       setUser(profile);
-      finishAuth(redirectTarget);
+      finishAuth(profile.role, redirectTarget);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed. Please try again.');
     } finally {
@@ -85,7 +87,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ initialMode = 'login' }) =
     try {
       const profile = await commerceApi.login(demoEmail, demoPassword);
       setUser(profile);
-      finishAuth(role === 'admin' && redirectTarget === '/admin' ? '/admin' : redirectTarget);
+      finishAuth(profile.role, role === 'admin' && redirectTarget === '/admin' ? '/admin' : redirectTarget);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Demo login failed.');
     } finally {

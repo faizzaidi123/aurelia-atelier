@@ -71,9 +71,12 @@ const PublicOnlyRoute: React.FC<{ children: React.ReactElement }> = ({ children 
   const user = useCommerceStore((s) => s.user);
   const location = useLocation();
   if (user) {
-    const dest =
+    const rawDest =
       (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/';
-    return <Navigate to={dest === '/login' || dest === '/register' ? '/' : dest} replace />;
+    const blockedForRole = user.role !== 'admin' && rawDest === '/admin';
+    const dest =
+      rawDest === '/login' || rawDest === '/register' || blockedForRole ? '/' : rawDest;
+    return <Navigate to={dest} replace />;
   }
   return children;
 };
